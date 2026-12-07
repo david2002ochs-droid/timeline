@@ -1,0 +1,21 @@
+name: expire
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace the page after the expiry date
+        run: |
+          END=$(date -u -d "2026-12-31T22:59:59Z" +%s)
+          if [ "$(date -u +%s)" -ge "$END" ] && ! grep -q "expired-page" index.html; then
+            printf '%s' '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Expired</title><!-- expired-page --><p style="font:16px system-ui,sans-serif;text-align:center;margin-top:40vh;color:#7A8288">This link has expired.</p>' > index.html
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "expire" && git push
+          fi
